@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Operator Login - Visitor Log</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="card center">
+    <h2>Operator Login</h2>
+
+    <form id="loginForm" class="form">
+      <label>Username</label>
+      <input id="username" name="username" autocomplete="username" required />
+
+      <label>Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required />
+
+      <button type="submit">Sign in</button>
+    </form>
+
+    <p id="msg" class="msg"></p>
+  </div>
+
+ <script>
+/**
+ * Safe login script — include this in login.html replacing the old script.
+ * - Uses credentials: 'include' so HTTP-only cookie set by server is accepted.
+ * - Uses safeParseJson to avoid calling res.json() on empty/HTML responses.
+ */
+
+async function safeParseJson(response) {
+  const ct = response.headers.get('content-type') || '';
+  // If response is JSON-like, parse it safely
+  if (ct.includes('application/json')) {
+    // read as text first to guard against empty body
+    const text = await response.text();
+    if (!text) return null;
+    try { return JSON.parse(text); }
+    catch (e) { throw new Error('Invalid JSON received from server'); }
+  }
+  // Not JSON — return raw text (likely HTML)
+  return { __raw: await response.text() };
+}
+
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msgEl = document.getElementById('msg');
+  msgEl.style.color = '';
+  msgEl.textContent = 'Signing in...';
+
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value.trim();
+
+  try {
+    const resp = await fetch('/api/auth/login', {
+      method: 'POST',
+      credentials: 'include',          // <-- must include cookies
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    const parsed = await safeParseJson(resp);
+
+    // If backend responded with HTML (redirect/login page), show message
+    if (!resp.ok) {
+      if (parsed && parsed.__raw) {
+        msgEl.style.color = '#b00020';
+        msgEl.textContent = 'Server responded with HTML — likely an auth or CORS issue. Check server logs.';
+        return;
+      }
+      // resp not ok and parsed JSON: show message field if present
+      const serverMsg = parsed?.msg || (parsed?.errors && parsed.errors[0]?.msg) || 'Login failed';
+      msgEl.style.color = '#b00020';
+      msgEl.textContent = serverMsg;
+      return;
+    }
+
+    // Success: parsed may be null (empty body) or JSON object
+    if (parsed && parsed.__raw) {
+      // server sent HTML even with 200 OK — treat as error
+      msgEl.style.color = '#b00020';
+      msgEl.textContent = 'Unexpected HTML response from server (check Set-Cookie & CORS).';
+      return;
+    }
+
+    // parsed may be null (empty body) — but server should return operator object.
+    if (!parsed) {
+      // No JSON body — but cookie might be set. Try fetching /api/auth/me (if you add it),
+      // for now inform the user and redirect to index to let cookies work.
+      msgEl.style.color = 'green';
+      msgEl.textContent = 'Signed in (no JSON body). Redirecting...';
+      // optionally set operator to sessionStorage if needed; skip storing token
+      setTimeout(() => window.location.href = 'index.html', 700);
+      return;
+    }
+
+    // parsed is JSON
+    if (parsed.operator) {
+      // store only non-sensitive operator info for UI usage
+      sessionStorage.setItem('operator', JSON.stringify(parsed.operator));
+    }
+
+    msgEl.style.color = 'green';
+    msgEl.textContent = 'Signed in — redirecting...';
+    setTimeout(() => window.location.href = 'index.html', 500);
+
+  } catch (err) {
+    msgEl.style.color = '#b00020';
+    msgEl.textContent = err.message || 'Network error';
+  }
+});
+</script>
+
+</body>
+</html>

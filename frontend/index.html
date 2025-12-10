@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Visitor Log System</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="header">
+    <h1>Visitor Log</h1>
+    <div>
+      <span id="operatorInfo" class="small"></span>
+      <button id="logoutBtn" class="smallBtn">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>New Visitor Entry</h2>
+      <form id="entryForm" class="form">
+        <label>Name</label>
+        <input id="vname" required />
+        <label>Mobile</label>
+        <input id="vmobile" required inputmode="numeric" />
+        <label>Purpose</label>
+        <input id="vpurpose" required />
+        <p>Date: <span id="todayDate"></span></p>
+        <button type="submit">Save Entry</button>
+      </form>
+      <p id="entryMsg" class="msg"></p>
+    </section>
+
+    <section class="card">
+      <h2>Search by Date</h2>
+      <div class="searchRow">
+        <input type="date" id="searchDate" />
+        <button id="searchBtn">Search</button>
+      </div>
+      <div id="searchMsg" class="msg"></div>
+      <ul id="resultsList"></ul>
+    </section>
+  </main>
+
+  <script src="main.js"></script>
+</body>
+</html>
